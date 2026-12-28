@@ -1,4 +1,4 @@
-# Records marketing narration lines with Mwalimu's voice (Gemini TTS) and uploads them as an artifact.
+# Records marketing narration lines with Mwalimu's voice (Gemini TTS) and commits them to narration/out/ on this branch.
 # Trigger: push a new narration/request.txt to the `narration` branch. One line per recording: <name>|<text>
 # The key comes from the repository secret GEMINI_API_KEY and is never printed.
 name: narration
@@ -8,7 +8,7 @@ on:
     paths: ['narration/request.txt']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   record:
     runs-on: ubuntu-latest
@@ -32,8 +32,11 @@ jobs:
             mv "$o" "out/$f.wav"
             echo "$f ok"
           done < narration/request.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: narration
-          path: out/
-          retention-days: 14
+      - name: Commit recordings to this branch
+        run: |
+          rm -rf narration/out && mv out narration/out
+          git config user.name "kesi-narration-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add narration/out
+          git commit -m "Narration recordings for $(git rev-parse --short HEAD)"
+          git push
