@@ -28,9 +28,16 @@ jobs:
           while IFS='|' read -r f line; do
             [ -z "$f" ] && continue
             mkdir -p "out/$(dirname "$f")"
-            o=$(node tools/generate-voices.mjs say mwalimu "$line" < /dev/null | tail -1 | sed 's/.*→ //')
+            # Retry when a take comes back much shorter than the text needs (TTS sometimes stops early)
+            min=$(python3 -c "import sys; print(len(sys.argv[1])/24)" "$line")
+            for try in 1 2 3; do
+              o=$(node tools/generate-voices.mjs say mwalimu "$line" < /dev/null | tail -1 | sed 's/.*→ //')
+              d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$o")
+              if python3 -c "import sys; sys.exit(0 if float(sys.argv[1])>=float(sys.argv[2]) else 1)" "$d" "$min"; then break; fi
+              echo "$f take $try too short ($d s), retrying"
+            done
             mv "$o" "out/$f.wav"
-            echo "$f ok"
+            echo "$f ok ($d s)"
           done < narration/request.txt
       - name: Commit recordings to this branch
         run: |
