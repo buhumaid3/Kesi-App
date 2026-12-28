@@ -32,7 +32,7 @@ jobs:
             min=$(python3 -c "import sys; print(len(sys.argv[1])/24)" "$line")
             for try in 1 2 3; do
               o=$(node tools/generate-voices.mjs say mwalimu "$line" < /dev/null | tail -1 | sed 's/.*→ //')
-              d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$o")
+              d=$(python3 -c "import wave,sys; w=wave.open(sys.argv[1]); print(w.getnframes()/w.getframerate())" "$o")
               if python3 -c "import sys; sys.exit(0 if float(sys.argv[1])>=float(sys.argv[2]) else 1)" "$d" "$min"; then break; fi
               echo "$f take $try too short ($d s), retrying"
             done
